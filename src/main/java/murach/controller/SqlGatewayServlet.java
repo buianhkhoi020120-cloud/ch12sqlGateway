@@ -6,19 +6,21 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import murach.dao.SqlGatewayDAO;
 import murach.model.SqlResult;
 import murach.service.SqlGatewayService;
 import murach.util.SQLUtil;
 
 import javax.sql.rowset.serial.SerialException;
 import java.io.IOException;
+import java.sql.SQLException;
 
 @WebServlet("/sqlGateway")
 public class SqlGatewayServlet extends HttpServlet {
-    private SqlGatewayService sqlGatewayService;
+    private SqlGatewayDAO sqlGatewayDAO;
     @Override
     public void init () {
-        this.sqlGatewayService = new SqlGatewayService();
+        this.sqlGatewayDAO = new SqlGatewayDAO();
     }
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
@@ -28,8 +30,12 @@ public class SqlGatewayServlet extends HttpServlet {
         if (sqlStatement != null) {
             sqlStatement = sqlStatement.trim();
         }
-        // Gọi Service thực thi SQL & Util chuyển sang HTML
-        SqlResult sqlResult = sqlGatewayService.executeSql(sqlStatement);
+        SqlResult sqlResult = null;
+        try {
+            sqlResult = sqlGatewayDAO.executeQuery(sqlStatement);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
         String sqlResultHtml = SQLUtil.toHtml(sqlResult);
         // Lưu kết quả vào Session để JSP hiển thị
         HttpSession session = request.getSession();
